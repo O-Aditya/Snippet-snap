@@ -23,15 +23,25 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
+    /// Save a new snippet.
     Add(AddArgs),
+    /// List saved snippets.
     Ls(LsArgs),
+    /// Print raw snippet content.
     Show(ShowArgs),
+    /// Search snippets with full-text matching.
     Find(FindArgs),
+    /// Copy a snippet to the clipboard.
     Copy(CopyArgs),
+    /// Edit a snippet in an external editor.
     Edit(EditArgs),
+    /// Remove a snippet.
     Rm(RmArgs),
+    /// Export snippets as JSON.
     Export(ExportArgs),
+    /// Import snippets from JSON.
     Import(ImportArgs),
+    /// Generate shell completions.
     Completions(CompletionArgs),
 }
 

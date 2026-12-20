@@ -45,6 +45,24 @@ impl Db {
         Ok(self.conn.last_insert_rowid())
     }
 
+    pub fn import_snippet(&self, alias: &str, snippet: &Snippet) -> Result<i64> {
+        self.conn
+            .execute(
+                "INSERT INTO snippets (alias, content, language, tags, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![
+                    alias,
+                    snippet.content,
+                    snippet.language,
+                    snippet.tags,
+                    snippet.created_at,
+                    snippet.updated_at
+                ],
+            )
+            .context("import snippet")?;
+        Ok(self.conn.last_insert_rowid())
+    }
+
     pub fn get(&self, reference: &str) -> Result<Option<Snippet>> {
         let reference = parse_ref(reference).ok();
         match reference {
@@ -90,7 +108,10 @@ impl Db {
             sql.push_str(" AND (',' || tags || ',') LIKE '%,' || ? || ',%'");
             params.push(Box::new(tag.to_owned()));
         }
-        sql.push_str(" ORDER BY updated_at DESC");
+        sql.push_str(
+            " ORDER BY CASE WHEN typeof(updated_at)='integer'
+             THEN updated_at ELSE CAST(strftime('%s', updated_at) AS INTEGER) END DESC",
+        );
         let refs: Vec<&dyn rusqlite::types::ToSql> = params.iter().map(|v| v.as_ref()).collect();
         let mut stmt = self.conn.prepare(&sql).context("prepare list query")?;
         let rows = stmt
@@ -195,14 +216,18 @@ fn ensure_schema(conn: &Connection) -> Result<()> {
     )
     .context("create snippet schema")?;
 
-    let fts_exists: i64 = conn
+    let fts_sql: Option<String> = conn
         .query_row(
-            "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='snippets_fts'",
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='snippets_fts'",
             [],
             |row| row.get(0),
         )
+        .optional()
         .context("check FTS table")?;
-    if fts_exists == 0 {
+    let needs_trigram_migration = fts_sql
+        .as_deref()
+        .is_some_and(|sql| !sql.to_ascii_lowercase().contains("tokenize='trigram'"));
+    if fts_sql.is_none() {
         conn.execute_batch(
             "CREATE VIRTUAL TABLE snippets_fts
              USING fts5(alias, content, tags, content='snippets', content_rowid='id', tokenize='trigram');",
@@ -212,6 +237,19 @@ fn ensure_schema(conn: &Connection) -> Result<()> {
              SELECT id, alias, content, tags FROM snippets;",
         )
         .context("populate FTS table")?;
+    } else if needs_trigram_migration {
+        conn.execute_batch("DROP TABLE snippets_fts")
+            .context("drop legacy FTS table")?;
+        conn.execute_batch(
+            "CREATE VIRTUAL TABLE snippets_fts
+             USING fts5(alias, content, tags, content='snippets', content_rowid='id', tokenize='trigram');",
+        )
+        .context("migrate trigram FTS table")?;
+        conn.execute_batch(
+            "INSERT INTO snippets_fts(rowid, alias, content, tags)
+             SELECT id, alias, content, tags FROM snippets;",
+        )
+        .context("rebuild trigram FTS table")?;
     }
 
     let version: i64 = conn
@@ -267,12 +305,21 @@ mod tests {
              VALUES ('legacy', 'echo {{NAME}}', 'bash', 'ops', '2026-01-01 00:00:00', '2026-01-01 00:00:00')",
             [],
         ).unwrap();
+        conn.execute(
+            "INSERT INTO snippets(alias, content, language, tags, created_at, updated_at)
+             VALUES ('docker-clean', 'docker system prune', 'bash', 'docker', '2026-01-01 00:00:00', '2026-01-01 00:00:00')",
+            [],
+        ).unwrap();
         drop(conn);
 
         let db = Db::open(&path).unwrap();
         let snippet = db.get_by_alias("legacy").unwrap().unwrap();
         assert_eq!(snippet.alias, "legacy");
         assert_eq!(snippet.language, "bash");
+        let matches = db.find("ocker").unwrap();
+        assert!(matches
+            .iter()
+            .any(|snippet| snippet.alias == "docker-clean"));
         drop(db);
         let _ = std::fs::remove_file(path);
     }

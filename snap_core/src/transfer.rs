@@ -39,22 +39,12 @@ pub fn import(db: &mut Db, envelope: Envelope, policy: ConflictPolicy) -> Result
                         candidate = format!("{}-imported-{}", snippet.alias, n);
                         n += 1;
                     }
-                    db.add(
-                        &candidate,
-                        &snippet.content,
-                        &snippet.language,
-                        &snippet.tags,
-                    )?;
+                    db.import_snippet(&candidate, &snippet)?;
                     imported += 1;
                 }
             }
         } else {
-            db.add(
-                &snippet.alias,
-                &snippet.content,
-                &snippet.language,
-                &snippet.tags,
-            )?;
+            db.import_snippet(&snippet.alias, &snippet)?;
             imported += 1;
         }
     }
@@ -94,7 +84,8 @@ mod tests {
         let decoded = deserialize(&json).unwrap();
         db.remove("hello").unwrap();
         assert_eq!(import(&mut db, decoded, ConflictPolicy::Skip).unwrap(), 1);
-        assert!(db.get_by_alias("hello").unwrap().is_some());
+        let restored = db.get_by_alias("hello").unwrap().unwrap();
+        assert_eq!(restored.content, "world");
         drop(db);
         let _ = std::fs::remove_file(path);
     }
