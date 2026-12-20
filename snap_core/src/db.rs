@@ -121,6 +121,25 @@ impl Db {
     }
 
     pub fn find(&self, query: &str) -> Result<Vec<Snippet>> {
+        if query.chars().count() < 3 {
+            let mut stmt = self
+                .conn
+                .prepare(
+                    "SELECT id, alias, content, language, tags,
+                     CASE WHEN typeof(created_at)='integer' THEN created_at ELSE CAST(strftime('%s', created_at) AS INTEGER) END,
+                     CASE WHEN typeof(updated_at)='integer' THEN updated_at ELSE CAST(strftime('%s', updated_at) AS INTEGER) END
+                     FROM snippets
+                     WHERE alias LIKE '%' || ?1 || '%' COLLATE NOCASE
+                        OR content LIKE '%' || ?1 || '%' COLLATE NOCASE
+                        OR tags LIKE '%' || ?1 || '%' COLLATE NOCASE
+                     ORDER BY updated_at DESC",
+                )
+                .context("prepare short search query")?;
+            let rows = stmt
+                .query_map([query], scan_snippet)
+                .context("search short snippets")?;
+            return collect(rows);
+        }
         let mut stmt = self.conn.prepare(
             "SELECT s.id, s.alias, s.content, s.language, s.tags,
              CASE WHEN typeof(s.created_at)='integer' THEN s.created_at ELSE CAST(strftime('%s', s.created_at) AS INTEGER) END,
@@ -318,6 +337,10 @@ mod tests {
         assert_eq!(snippet.language, "bash");
         let matches = db.find("ocker").unwrap();
         assert!(matches
+            .iter()
+            .any(|snippet| snippet.alias == "docker-clean"));
+        let short_matches = db.find("do").unwrap();
+        assert!(short_matches
             .iter()
             .any(|snippet| snippet.alias == "docker-clean"));
         drop(db);

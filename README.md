@@ -6,7 +6,7 @@ Binary: `snap`
 
 ## Install
 
-Download a release from GitHub or build from source:
+Use the installers from the GitHub release page, or build from source:
 
 ```sh
 cargo install --path snap
@@ -17,6 +17,7 @@ cargo install --path snap
 ```sh
 snap add docker-clean -l bash -t docker,cleanup -c "docker system prune -af"
 snap ls
+snap list
 snap ls --lang bash --tag docker
 snap ls --json
 snap show docker-clean
@@ -64,7 +65,7 @@ The SQLite database is stored in the platform data directory:
 
 Override with `--db <path>` or `SNAP_DB`.
 
-The Rust release reuses the existing Go `snippets` and `snippets_fts` tables and triggers. It does not alter existing databases. New databases use FTS5 trigram tokenization.
+The Rust release reuses the existing Go `snippets` and `snippets_fts` tables and triggers. Legacy FTS tables are migrated to trigram tokenization and rebuilt. Queries shorter than three characters use substring matching.
 
 ## Exit codes
 

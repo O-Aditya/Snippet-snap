@@ -6,3 +6,8 @@ resolver = "2"
 edition = "2021"
 rust-version = "1.75"
 
+# The profile that 'dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"
+

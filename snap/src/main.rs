@@ -26,6 +26,7 @@ enum Commands {
     /// Save a new snippet.
     Add(AddArgs),
     /// List saved snippets.
+    #[command(alias = "list")]
     Ls(LsArgs),
     /// Print raw snippet content.
     Show(ShowArgs),
@@ -503,10 +504,50 @@ fn copy(args: CopyArgs, db: &mut Db) -> Result<()> {
             .write_all(resolved.as_bytes())
             .context("write resolved content")?;
     } else {
-        let mut clipboard = arboard::Clipboard::new().context("open clipboard")?;
-        clipboard.set_text(resolved).context("copy to clipboard")?;
+        copy_to_clipboard(&resolved)?;
         eprintln!("copied {}", snippet.alias);
     }
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn copy_to_clipboard(text: &str) -> Result<()> {
+    for (command, args) in [
+        ("wl-copy", vec![]),
+        ("xclip", vec!["-selection", "clipboard"]),
+        ("xsel", vec!["--clipboard", "--input"]),
+    ] {
+        if let Ok(mut child) = Command::new(command)
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+        {
+            if let Some(mut stdin) = child.stdin.take() {
+                if stdin.write_all(text.as_bytes()).is_ok() {
+                    if let Ok(status) = child.wait() {
+                        if status.success() {
+                            return Ok(());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let mut clipboard = arboard::Clipboard::new().context("open clipboard")?;
+    clipboard
+        .set_text(text.to_owned())
+        .context("copy to clipboard")?;
+    Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn copy_to_clipboard(text: &str) -> Result<()> {
+    let mut clipboard = arboard::Clipboard::new().context("open clipboard")?;
+    clipboard
+        .set_text(text.to_owned())
+        .context("copy to clipboard")?;
     Ok(())
 }
 
