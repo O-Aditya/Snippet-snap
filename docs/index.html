@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>snippet-snap</title>
+<meta name="description" content="A small command-line tool for keeping the commands you keep forgetting. Save once, find later, copy with the blanks filled in.">
+<meta property="og:title" content="snippet-snap">
+<meta property="og:description" content="A small command-line tool for keeping the commands you keep forgetting.">
+<meta property="og:type" content="website">
+<style>
+  :root {
+    --paper: #f7f4ec;
+    --ink: #1f1d1a;
+    --soft: #5d5950;
+    --faint: #7d786b;
+    --rule: #ddd7c8;
+    --code-bg: #efeadc;
+    --link: #8a3b12;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #191816;
+      --ink: #e8e4d9;
+      --soft: #a8a295;
+      --faint: #8a8578;
+      --rule: #34322d;
+      --code-bg: #22211e;
+      --link: #e0a070;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 18px;
+    line-height: 1.6;
+  }
+  main {
+    max-width: 38rem;
+    margin: 0 auto;
+    padding: 3.5rem 1.25rem 4rem;
+  }
+  h1, h2, code, pre, dt {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  h1 {
+    margin: 0 0 0.4rem;
+    font-size: 1.7rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .lede { margin: 0 0 2rem; color: var(--soft); }
+  h2 { margin: 2.8rem 0 0.7rem; font-size: 0.95rem; font-weight: 600; }
+  p { margin: 0 0 1rem; }
+  a { color: var(--link); text-underline-offset: 0.18em; }
+  code {
+    font-size: 0.85em;
+    background: var(--code-bg);
+    padding: 0.08em 0.3em;
+    border-radius: 2px;
+  }
+  pre {
+    margin: 0 0 1rem;
+    padding: 0.85rem 1rem;
+    background: var(--code-bg);
+    border-radius: 3px;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    overflow-x: auto;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  .o { color: var(--soft); }
+  dl { margin: 0 0 1rem; }
+  dt { margin-top: 1rem; font-size: 0.85rem; font-weight: 600; }
+  dd { margin: 0; }
+  @media (min-width: 40rem) {
+    dl { display: grid; grid-template-columns: 13rem 1fr; column-gap: 1rem; }
+    dt, dd { margin-top: 0; padding: 0.45rem 0; border-top: 1px solid var(--rule); }
+    dt { padding-top: 0.6rem; }
+    dl dt:first-of-type, dl dt:first-of-type + dd { border-top: 0; }
+  }
+  ul.plain { margin: 0 0 1rem; padding-left: 1.2rem; }
+  ul.plain li { margin-bottom: 0.35rem; }
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--rule);
+    color: var(--faint);
+    font-size: 0.85rem;
+  }
+  footer p { margin: 0 0 0.3rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>snippet-snap</h1>
+  <p class="lede">A small command-line tool for keeping the commands you keep forgetting.</p>
+
+  <p>
+    Useful commands have a way of getting scattered across shell history, notes,
+    and browser tabs. snippet-snap keeps them in one place: save a command once,
+    find it later, and copy it with the blanks filled in.
+  </p>
+  <p>
+    It is a single binary with a SQLite file behind it. No account, no sync,
+    nothing running in the background.
+  </p>
+
+<pre><code>$ snap add hello -l bash -t test -c "echo {{NAME}}"
+<span class="o">saved hello (id 1)</span>
+
+$ snap ls
+<span class="o">1	hello	bash	test	just now</span>
+
+$ snap copy hello --var NAME=world --print
+<span class="o">echo world</span></code></pre>
+
+  <h2>Install</h2>
+  <p>
+    After the v2.0.0 release, download the generated shell installer,
+    PowerShell installer, or a prebuilt binary from the
+    <a href="https://github.com/O-Aditya/Snippet-snap/releases">releases page</a>.
+    Homebrew tap and Scoop bucket publishing are not currently configured.
+  </p>
+<pre><code># Linux and macOS
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/O-Aditya/Snippet-snap/releases/latest/download/snap-installer.sh | sh
+
+# Windows PowerShell
+irm https://github.com/O-Aditya/Snippet-snap/releases/latest/download/snap-installer.ps1 | iex</code></pre>
+  <p>
+    To build from source, clone the repository and run
+    <code>cargo build --release</code>.
+  </p>
+
+  <h2>Commands</h2>
+  <dl>
+    <dt>snap add &lt;alias&gt;</dt>
+    <dd>Save a snippet. Content comes from <code>-c</code>, a pipe, or your editor. Add <code>-l</code> for language and <code>-t</code> for tags.</dd>
+
+    <dt>snap ls</dt>
+    <dd>List snippets. <code>list</code> is an alias. <code>--lang</code>, <code>--tag</code>, and <code>--json</code> are available.</dd>
+
+    <dt>snap show &lt;ref&gt;</dt>
+    <dd>Print raw content only, so it pipes cleanly.</dd>
+
+    <dt>snap find &lt;query&gt;</dt>
+    <dd>Search saved text, best match first. Short queries use substring matching. <code>--pick</code> hands results to fzf.</dd>
+
+    <dt>snap copy &lt;ref&gt;</dt>
+    <dd>Resolve placeholders, then copy. <code>--print</code> writes to stdout instead of the clipboard.</dd>
+
+    <dt>snap edit &lt;ref&gt;</dt>
+    <dd>Open it in <code>$VISUAL</code> or <code>$EDITOR</code>.</dd>
+
+    <dt>snap rm &lt;ref&gt;</dt>
+    <dd>Delete it. At a terminal it asks first; <code>-f</code> skips the question.</dd>
+
+    <dt>snap export / import</dt>
+    <dd>Versioned JSON for backups or moving snippets. Import can skip or rename alias conflicts.</dd>
+
+    <dt>snap completions &lt;shell&gt;</dt>
+    <dd>bash, zsh, fish, or powershell.</dd>
+  </dl>
+  <p>A <code>&lt;ref&gt;</code> is either an alias or a numeric id.</p>
+
+  <h2>Placeholders</h2>
+  <p>
+    Write <code>{{NAME}}</code> in a snippet. Names start with an uppercase
+    letter and can contain uppercase letters, digits, and underscores. When you
+    copy, snap checks for each value in this order:
+  </p>
+  <ul class="plain">
+    <li>a <code>--var NAME=value</code> flag</li>
+    <li>an environment variable called <code>SNAP_VAR_NAME</code></li>
+    <li>a prompt on your terminal</li>
+  </ul>
+  <p>
+    Without a terminal, unresolved values cause exit code 2 and list every
+    missing name rather than waiting on stdin.
+  </p>
+
+  <h2>In scripts</h2>
+  <p>
+    Data goes to stdout and messages go to stderr. Piped output is plain
+    tab-separated text with no color, and <code>NO_COLOR</code> is respected.
+  </p>
+  <p>
+    Exit codes: <code>0</code> success, <code>1</code> runtime error,
+    <code>2</code> usage or missing input, <code>3</code> not found.
+  </p>
+
+  <h2>Coming from 1.x</h2>
+  <p>
+    Version 1 was written in Go and had a full-screen fuzzy finder. Version 2
+    is a plain CLI: <code>snap find &lt;query&gt;</code> prints ranked results
+    and <code>--pick</code> optionally hands candidates to fzf. The old
+    <code>list</code> command remains an alias for <code>ls</code>.
+  </p>
+  <p>
+    Your existing database is supported. See the
+    <a href="https://github.com/O-Aditya/Snippet-snap/blob/main/MIGRATING.md">migration guide</a>
+    for details.
+  </p>
+
+  <h2>What it doesn't do</h2>
+  <ul class="plain">
+    <li>It doesn't sync between machines. Export and import if you need to move things.</li>
+    <li>It doesn't run your snippets. It copies them and leaves the decision to you.</li>
+    <li>It doesn't fix typos in a search. <code>find</code> looks for the text you saved.</li>
+  </ul>
+
+  <h2>Database location</h2>
+  <p>
+    By default, the database is stored in the platform data directory:
+    <code>~/.local/share/snippet-snap</code> on Linux,
+    <code>~/Library/Application Support/snippet-snap</code> on macOS, and
+    <code>%APPDATA%\snippet-snap\data</code> on Windows. Set <code>SNAP_DB</code>
+    or use <code>--db</code> to choose another path.
+  </p>
+
+  <footer>
+    <p>Written by Aditya Maurya. MIT license.</p>
+    <p>
+      <a href="https://github.com/O-Aditya/Snippet-snap">Source</a> ·
+      <a href="https://github.com/O-Aditya/Snippet-snap/releases">Releases</a> ·
+      <a href="https://github.com/O-Aditya/Snippet-snap/issues">Issues</a>
+    </p>
+  </footer>
+</main>
+</body>
+</html>
