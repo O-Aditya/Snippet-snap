@@ -1,0 +1,30 @@
+[package]
+name = "snap"
+version = "2.0.0"
+edition.workspace = true
+rust-version.workspace = true
+repository = "https://github.com/O-Aditya/Snippet-snap"
+homepage = "https://github.com/O-Aditya/Snippet-snap"
+description = "A fast, scriptable snippet manager for the terminal"
+license = "MIT"
+
+[[bin]]
+name = "snap"
+path = "src/main.rs"
+
+[dependencies]
+snap_core = { path = "../snap_core" }
+clap = { version = "4", features = ["derive"] }
+clap_complete = "4"
+anyhow = "1"
+thiserror = "1"
+anstream = "0.6"
+anstyle = "0.3"
+arboard = "3"
+directories = "6"
+serde_json = "1"
+
+[dev-dependencies]
+assert_cmd = "=2.0.16"
+tempfile = "3"
+predicates = "3"
