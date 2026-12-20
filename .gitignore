@@ -4,7 +4,10 @@
 *.dll
 *.so
 *.dylib
-snap
+!snap/
+
+# Rust
+/target
 
 # Test binary
 *.test
